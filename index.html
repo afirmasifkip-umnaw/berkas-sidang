@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistem Akademik Afirmasi FKIP UMN Al Washliyah</title>
+  
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  
+  <?!= include('style'); ?>
+</head>
+<body>
+
+  <!-- LOADING OVERLAY -->
+  <div id="loadingOverlay" class="loading-overlay" style="display:none;">
+    <div class="spinner-container">
+      <div class="spinner"></div>
+      <p class="spinner-text">Memproses...</p>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="toast"></div>
+
+  <!-- HEADER -->
+  <header class="main-header">
+    <div class="header-bg-overlay"></div>
+    <div class="header-content">
+      <div class="header-left">
+        <div class="logo-circle">
+          <i class="fas fa-graduation-cap"></i>
+        </div>
+        <div class="header-text">
+          <h1>Sistem Akademik Afirmasi</h1>
+          <p>FKIP UMN Al Washliyah</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <button class="btn-dark-toggle" id="btnDarkToggle" onclick="toggleDarkMode()" title="Toggle Dark Mode">
+          <i class="fas fa-moon" id="darkIcon"></i>
+        </button>
+        <div id="userInfo" class="user-info" style="display:none;">
+          <span id="userNameDisplay"></span>
+          <button class="btn-logout" onclick="logout()">
+            <i class="fas fa-sign-out-alt"></i> Logout
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+    
+    <!-- BERANDA / HOME -->
+    <section id="sectionHome" class="section active">
+      <div class="home-container">
+        <div class="welcome-card">
+          <div class="welcome-icon">
+            <i class="fas fa-university"></i>
+          </div>
+          <h2>Selamat Datang</h2>
+          <p>Sistem Akademik Afirmasi FKIP UMN Al Washliyah</p>
+          <p class="sub-desc">Silakan login untuk mengakses layanan pendaftaran sidang dan upload berkas.</p>
+          
+          <div class="login-choice">
+            <button class="btn-primary btn-lg" onclick="showSection('sectionUserLogin')">
+              <i class="fas fa-user"></i> Login Mahasiswa
+            </button>
+            <button class="btn-secondary btn-lg" onclick="showSection('sectionAdminLogin')">
+              <i class="fas fa-user-shield"></i> Login Admin
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- USER LOGIN -->
+    <section id="sectionUserLogin" class="section">
+      <div class="form-container">
+        <div class="form-card">
+          <div class="form-header">
+            <i class="fas fa-user-graduate"></i>
+            <h2>Login Mahasiswa</h2>
+          </div>
+          <form onsubmit="event.preventDefault(); userLogin();">
+            <div class="input-group">
+              <label><i class="fas fa-user"></i> Nama</label>
+              <input type="text" id="loginNama" placeholder="Masukkan nama lengkap" required>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-id-badge"></i> NPM</label>
+              <input type="text" id="loginNpm" placeholder="Masukkan NPM" required>
+            </div>
+            <button type="submit" class="btn-primary btn-full">
+              <i class="fas fa-sign-in-alt"></i> Login
+            </button>
+          </form>
+          <div class="form-footer">
+            <p>Belum punya akun? <a href="javascript:void(0)" onclick="showSection('sectionRegister')">Daftar disini</a></p>
+            <p><a href="javascript:void(0)" onclick="showSection('sectionHome')"><i class="fas fa-arrow-left"></i> Kembali ke Beranda</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- REGISTER -->
+    <section id="sectionRegister" class="section">
+      <div class="form-container">
+        <div class="form-card">
+          <div class="form-header">
+            <i class="fas fa-user-plus"></i>
+            <h2>Pendaftaran Mahasiswa</h2>
+          </div>
+          <form onsubmit="event.preventDefault(); registerUser();">
+            <div class="input-group">
+              <label><i class="fas fa-user"></i> Nama Lengkap</label>
+              <input type="text" id="regNama" placeholder="Masukkan nama lengkap" required>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-id-badge"></i> NPM</label>
+              <input type="text" id="regNpm" placeholder="Masukkan NPM" required>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-book"></i> Program Studi</label>
+              <input type="text" id="regProdi" placeholder="Masukkan program studi" required>
+            </div>
+            <button type="submit" class="btn-primary btn-full">
+              <i class="fas fa-user-plus"></i> Daftar
+            </button>
+          </form>
+          <div class="form-footer">
+            <p>Sudah punya akun? <a href="javascript:void(0)" onclick="showSection('sectionUserLogin')">Login disini</a></p>
+            <p><a href="javascript:void(0)" onclick="showSection('sectionHome')"><i class="fas fa-arrow-left"></i> Kembali ke Beranda</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADMIN LOGIN -->
+    <section id="sectionAdminLogin" class="section">
+      <div class="form-container">
+        <div class="form-card">
+          <div class="form-header admin-header">
+            <i class="fas fa-user-shield"></i>
+            <h2>Login Administrator</h2>
+          </div>
+          <form onsubmit="event.preventDefault(); adminLogin();">
+            <div class="input-group">
+              <label><i class="fas fa-user"></i> Nama Admin</label>
+              <input type="text" id="adminNama" placeholder="Masukkan nama admin" required>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-key"></i> Password (NPM)</label>
+              <input type="password" id="adminNpm" placeholder="Masukkan password" required>
+            </div>
+            <button type="submit" class="btn-secondary btn-full">
+              <i class="fas fa-sign-in-alt"></i> Login Admin
+            </button>
+          </form>
+          <div class="form-footer">
+            <p><a href="javascript:void(0)" onclick="showSection('sectionHome')"><i class="fas fa-arrow-left"></i> Kembali ke Beranda</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- USER DASHBOARD -->
+    <section id="sectionUserDashboard" class="section">
+      <div class="dashboard-container">
+        <div class="dashboard-card">
+          <div class="dashboard-header">
+            <h2><i class="fas fa-tachometer-alt"></i> Dashboard Mahasiswa</h2>
+          </div>
+          <div class="user-profile-card">
+            <div class="profile-avatar">
+              <i class="fas fa-user-circle"></i>
+            </div>
+            <div class="profile-info">
+              <h3 id="dashNama"></h3>
+              <p><i class="fas fa-id-badge"></i> NPM: <span id="dashNpm"></span></p>
+              <p><i class="fas fa-book"></i> Prodi: <span id="dashProdi"></span></p>
+            </div>
+          </div>
+
+          <div class="action-buttons">
+            <div class="action-card" id="downloadCard">
+              <div class="action-icon download-icon">
+                <i class="fas fa-file-download"></i>
+              </div>
+              <h3>Download Form Sidang</h3>
+              <p>Unduh formulir pendaftaran sidang</p>
+              <button class="btn-primary" id="btnDownload" onclick="downloadFormSidang()">
+                <i class="fas fa-download"></i> Download
+              </button>
+            </div>
+            
+            <div class="action-card" id="uploadCard">
+              <div class="action-icon upload-icon">
+                <i class="fas fa-cloud-upload-alt"></i>
+              </div>
+              <h3>Upload Berkas Sidang</h3>
+              <p>Upload dokumen persyaratan sidang</p>
+              <button class="btn-success" id="btnUpload" onclick="openUploadForm()" disabled>
+                <i class="fas fa-upload"></i> Upload Berkas
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- UPLOAD FORM MODAL -->
+    <div id="uploadModal" class="modal" style="display:none;">
+      <div class="modal-content modal-lg">
+        <div class="modal-header">
+          <h2><i class="fas fa-cloud-upload-alt"></i> Upload Berkas Sidang</h2>
+          <button class="btn-close" onclick="closeUploadModal()">&times;</button>
+        </div>
+        <div class="modal-body" id="uploadFormBody">
+          <!-- Dynamic upload fields -->
+        </div>
+        <div class="modal-footer">
+          <button class="btn-secondary" onclick="closeUploadModal()">
+            <i class="fas fa-times"></i> Tutup
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMIN DASHBOARD -->
+    <section id="sectionAdminDashboard" class="section">
+      <div class="admin-container">
+        <div class="admin-header-bar">
+          <h2><i class="fas fa-cogs"></i> Panel Administrator</h2>
+          <div class="admin-tools">
+            <button class="btn-primary btn-sm" onclick="showAddFieldModal()">
+              <i class="fas fa-plus-circle"></i> Tambah Field
+            </button>
+            <button class="btn-success btn-sm" onclick="showAddRowModal()">
+              <i class="fas fa-plus"></i> Tambah Data
+            </button>
+          </div>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="search-bar">
+          <div class="search-group">
+            <i class="fas fa-search"></i>
+            <input type="text" id="searchNpm" placeholder="Cari NPM..." onkeyup="debounceSearch()">
+          </div>
+          <div class="search-group">
+            <i class="fas fa-filter"></i>
+            <input type="text" id="searchProdi" placeholder="Cari Prodi..." onkeyup="debounceSearch()">
+          </div>
+          <button class="btn-primary btn-sm" onclick="loadAdminData(1)">
+            <i class="fas fa-search"></i> Cari
+          </button>
+          <button class="btn-secondary btn-sm" onclick="clearSearch()">
+            <i class="fas fa-undo"></i> Reset
+          </button>
+        </div>
+
+        <!-- Data Table -->
+        <div class="table-responsive">
+          <table class="data-table" id="adminTable">
+            <thead id="adminTableHead"></thead>
+            <tbody id="adminTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination" id="paginationContainer"></div>
+      </div>
+    </section>
+
+    <!-- ADD FIELD MODAL -->
+    <div id="addFieldModal" class="modal" style="display:none;">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2><i class="fas fa-plus-circle"></i> Tambah Field Baru</h2>
+          <button class="btn-close" onclick="closeModal('addFieldModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="input-group">
+            <label>Nama Field</label>
+            <input type="text" id="newFieldName" placeholder="Masukkan nama field baru">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-primary" onclick="addNewField()">
+            <i class="fas fa-save"></i> Simpan
+          </button>
+          <button class="btn-secondary" onclick="closeModal('addFieldModal')">
+            <i class="fas fa-times"></i> Batal
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADD ROW MODAL -->
+    <div id="addRowModal" class="modal" style="display:none;">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2><i class="fas fa-plus"></i> Tambah Data Baru</h2>
+          <button class="btn-close" onclick="closeModal('addRowModal')">&times;</button>
+        </div>
+        <div class="modal-body" id="addRowBody">
+          <!-- Dynamic fields -->
+        </div>
+        <div class="modal-footer">
+          <button class="btn-primary" onclick="saveNewRow()">
+            <i class="fas fa-save"></i> Simpan
+          </button>
+          <button class="btn-secondary" onclick="closeModal('addRowModal')">
+            <i class="fas fa-times"></i> Batal
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- EDIT CELL MODAL -->
+    <div id="editCellModal" class="modal" style="display:none;">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2><i class="fas fa-edit"></i> Edit Data</h2>
+          <button class="btn-close" onclick="closeModal('editCellModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="input-group">
+            <label id="editCellLabel">Field</label>
+            <input type="text" id="editCellValue">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-primary" onclick="saveEditCell()">
+            <i class="fas fa-save"></i> Simpan
+          </button>
+          <button class="btn-secondary" onclick="closeModal('editCellModal')">
+            <i class="fas fa-times"></i> Batal
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MANAGE FIELDS MODAL -->
+    <div id="manageFieldsModal" class="modal" style="display:none;">
+      <div class="modal-content modal-lg">
+        <div class="modal-header">
+          <h2><i class="fas fa-columns"></i> Kelola Field</h2>
+          <button class="btn-close" onclick="closeModal('manageFieldsModal')">&times;</button>
+        </div>
+        <div class="modal-body" id="manageFieldsBody">
+        </div>
+        <div class="modal-footer">
+          <button class="btn-secondary" onclick="closeModal('manageFieldsModal')">
+            <i class="fas fa-times"></i> Tutup
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="main-footer">
+    <div class="footer-content">
+      <div class="footer-left">
+        <h3><i class="fas fa-graduation-cap"></i> FKIP UMN Al Washliyah</h3>
+        <p>Sistem Akademik Afirmasi</p>
+      </div>
+      <div class="footer-center">
+        <p>&copy; 2024 FKIP UMN Al Washliyah. All rights reserved.</p>
+      </div>
+      <div class="footer-right">
+        <p><i class="fas fa-envelope"></i> info@umnaw.ac.id</p>
+        <p><i class="fas fa-map-marker-alt"></i> Medan, Sumatera Utara</p>
+      </div>
+    </div>
+  </footer>
+
+  <?!= include('script'); ?>
+
+</body>
+</html>
