@@ -1,8 +1,32 @@
-<script>
+// ==================== CONFIGURATION ====================
+// GANTI URL DI BAWAH DENGAN URL DEPLOYMENT GOOGLE APPS SCRIPT WEB APP ANDA
+const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbx.../exec";
+
 // ==================== STATE ====================
 let currentUser = null;
 let currentPage = 1;
 let searchTimeout = null;
+
+// ==================== API WRAPPER FOR GAS ====================
+/**
+ * Fungsi pengganti google.script.run untuk GitHub Pages
+ */
+async function runGAS(actionName, params = {}) {
+  const formData = new URLSearchParams();
+  formData.append('action', actionName);
+  formData.append('data', JSON.stringify(params));
+
+  try {
+    const response = await fetch(GAS_WEB_APP_URL, {
+      method: 'POST',
+      body: formData
+    });
+    const result = await response.json();
+    return result;
+  } catch (error) {
+    throw new Error('Gagal terhubung ke server: ' + error.message);
+  }
+}
 
 // ==================== UTILITY FUNCTIONS ====================
 function showLoading(text) {
@@ -65,7 +89,7 @@ function toggleDarkMode() {
 })();
 
 // ==================== USER LOGIN ====================
-function userLogin() {
+async function userLogin() {
   const nama = document.getElementById('loginNama').value.trim();
   const npm = document.getElementById('loginNpm').value.trim();
 
@@ -75,30 +99,28 @@ function userLogin() {
   }
 
   showLoading('Memverifikasi login...');
-  google.script.run
-    .withSuccessHandler(function(result) {
-      hideLoading();
-      if (result.success) {
-        if (result.role === 'admin') {
-          showToast('Akun ini adalah admin. Gunakan login admin.', 'warning');
-          return;
-        }
-        currentUser = result;
-        showToast('Selamat datang, ' + result.nama + '!', 'success');
-        setupUserDashboard();
-      } else {
-        showToast(result.message, 'error');
+  try {
+    const result = await runGAS('loginUser', { nama, npm });
+    hideLoading();
+    if (result.success) {
+      if (result.role === 'admin') {
+        showToast('Akun ini adalah admin. Gunakan login admin.', 'warning');
+        return;
       }
-    })
-    .withFailureHandler(function(error) {
-      hideLoading();
-      showToast('Terjadi kesalahan: ' + error.message, 'error');
-    })
-    .loginUser(nama, npm);
+      currentUser = result;
+      showToast('Selamat datang, ' + result.nama + '!', 'success');
+      setupUserDashboard();
+    } else {
+      showToast(result.message, 'error');
+    }
+  } catch (error) {
+    hideLoading();
+    showToast(error.message, 'error');
+  }
 }
 
 // ==================== REGISTER ====================
-function registerUser() {
+async function registerUser() {
   const nama = document.getElementById('regNama').value.trim();
   const npm = document.getElementById('regNpm').value.trim();
   const prodi = document.getElementById('regProdi').value.trim();
@@ -109,28 +131,26 @@ function registerUser() {
   }
 
   showLoading('Mendaftarkan akun...');
-  google.script.run
-    .withSuccessHandler(function(result) {
-      hideLoading();
-      if (result.success) {
-        showToast(result.message, 'success');
-        document.getElementById('regNama').value = '';
-        document.getElementById('regNpm').value = '';
-        document.getElementById('regProdi').value = '';
-        showSection('sectionUserLogin');
-      } else {
-        showToast(result.message, 'error');
-      }
-    })
-    .withFailureHandler(function(error) {
-      hideLoading();
-      showToast('Terjadi kesalahan: ' + error.message, 'error');
-    })
-    .registerUser(nama, npm, prodi);
+  try {
+    const result = await runGAS('registerUser', { nama, npm, prodi });
+    hideLoading();
+    if (result.success) {
+      showToast(result.message, 'success');
+      document.getElementById('regNama').value = '';
+      document.getElementById('regNpm').value = '';
+      document.getElementById('regProdi').value = '';
+      showSection('sectionUserLogin');
+    } else {
+      showToast(result.message, 'error');
+    }
+  } catch (error) {
+    hideLoading();
+    showToast(error.message, 'error');
+  }
 }
 
 // ==================== ADMIN LOGIN ====================
-function adminLogin() {
+async function adminLogin() {
   const nama = document.getElementById('adminNama').value.trim();
   const npm = document.getElementById('adminNpm').value.trim();
 
@@ -140,29 +160,27 @@ function adminLogin() {
   }
 
   showLoading('Memverifikasi admin...');
-  google.script.run
-    .withSuccessHandler(function(result) {
-      hideLoading();
-      if (result.success) {
-        if (result.role !== 'admin') {
-          showToast('Akun ini bukan admin. Gunakan login mahasiswa.', 'warning');
-          return;
-        }
-        currentUser = result;
-        showToast('Selamat datang Admin ' + result.nama + '!', 'success');
-        document.getElementById('userInfo').style.display = 'flex';
-        document.getElementById('userNameDisplay').textContent = 'Admin: ' + result.nama;
-        showSection('sectionAdminDashboard');
-        loadAdminData(1);
-      } else {
-        showToast(result.message, 'error');
+  try {
+    const result = await runGAS('loginUser', { nama, npm });
+    hideLoading();
+    if (result.success) {
+      if (result.role !== 'admin') {
+        showToast('Akun ini bukan admin. Gunakan login mahasiswa.', 'warning');
+        return;
       }
-    })
-    .withFailureHandler(function(error) {
-      hideLoading();
-      showToast('Terjadi kesalahan: ' + error.message, 'error');
-    })
-    .loginUser(nama, npm);
+      currentUser = result;
+      showToast('Selamat datang Admin ' + result.nama + '!', 'success');
+      document.getElementById('userInfo').style.display = 'flex';
+      document.getElementById('userNameDisplay').textContent = 'Admin: ' + result.nama;
+      showSection('sectionAdminDashboard');
+      loadAdminData(1);
+    } else {
+      showToast(result.message, 'error');
+    }
+  } catch (error) {
+    hideLoading();
+    showToast(error.message, 'error');
+  }
 }
 
 // ==================== SETUP USER DASHBOARD ====================
@@ -190,92 +208,83 @@ function setupUserDashboard() {
 }
 
 // ==================== DOWNLOAD FORM SIDANG ====================
-function downloadFormSidang() {
+async function downloadFormSidang() {
   showLoading('Mengunduh Form Sidang...');
-  google.script.run
-    .withSuccessHandler(function(result) {
-      if (result.success) {
-        // Create download link
-        const byteCharacters = atob(result.data);
-        const byteNumbers = new Array(byteCharacters.length);
-        for (let i = 0; i < byteCharacters.length; i++) {
-          byteNumbers[i] = byteCharacters.charCodeAt(i);
-        }
-        const byteArray = new Uint8Array(byteNumbers);
-        const blob = new Blob([byteArray], { type: result.mimeType });
-        const url = URL.createObjectURL(blob);
-
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = result.fileName;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-
-        // Mark as downloaded
-        google.script.run
-          .withSuccessHandler(function(markResult) {
-            hideLoading();
-            if (markResult.success) {
-              currentUser.hasDownloaded = true;
-              document.getElementById('btnDownload').innerHTML = '<i class="fas fa-check-circle"></i> Sudah Diunduh';
-              document.getElementById('btnUpload').disabled = false;
-              showToast('Form Sidang berhasil diunduh!', 'success');
-            }
-          })
-          .withFailureHandler(function(err) {
-            hideLoading();
-            showToast('File terunduh, tapi gagal update status.', 'warning');
-            // Still enable upload
-            currentUser.hasDownloaded = true;
-            document.getElementById('btnUpload').disabled = false;
-          })
-          .markFormDownloaded(currentUser.npm);
-      } else {
-        hideLoading();
-        showToast(result.message, 'error');
+  try {
+    const result = await runGAS('getFormSidangFile');
+    if (result.success) {
+      // Create download link
+      const byteCharacters = atob(result.data);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
       }
-    })
-    .withFailureHandler(function(error) {
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], { type: result.mimeType });
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = result.fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      // Mark as downloaded
+      try {
+        const markResult = await runGAS('markFormDownloaded', { npm: currentUser.npm });
+        hideLoading();
+        if (markResult.success) {
+          currentUser.hasDownloaded = true;
+          document.getElementById('btnDownload').innerHTML = '<i class="fas fa-check-circle"></i> Sudah Diunduh';
+          document.getElementById('btnUpload').disabled = false;
+          showToast('Form Sidang berhasil diunduh!', 'success');
+        }
+      } catch (err) {
+        hideLoading();
+        showToast('File terunduh, tapi gagal update status.', 'warning');
+        currentUser.hasDownloaded = true;
+        document.getElementById('btnUpload').disabled = false;
+      }
+    } else {
       hideLoading();
-      showToast('Gagal mengunduh: ' + error.message, 'error');
-    })
-    .getFormSidangFile();
+      showToast(result.message, 'error');
+    }
+  } catch (error) {
+    hideLoading();
+    showToast(error.message, 'error');
+  }
 }
 
 // ==================== UPLOAD FORM ====================
-function openUploadForm() {
+async function openUploadForm() {
   showLoading('Memuat form upload...');
 
-  // Get upload fields and current status
-  google.script.run
-    .withSuccessHandler(function(fields) {
-      google.script.run
-        .withSuccessHandler(function(statusResult) {
-          hideLoading();
-          buildUploadForm(fields, statusResult.success ? statusResult.status : {});
-          document.getElementById('uploadModal').style.display = 'flex';
-        })
-        .withFailureHandler(function(err) {
-          hideLoading();
-          buildUploadForm(fields, {});
-          document.getElementById('uploadModal').style.display = 'flex';
-        })
-        .getUserUploadStatus(currentUser.npm);
-    })
-    .withFailureHandler(function(error) {
-      hideLoading();
-      showToast('Gagal memuat form: ' + error.message, 'error');
-    })
-    .getUploadFields();
+  try {
+    const fields = await runGAS('getUploadFields');
+    let status = {};
+    try {
+      const statusResult = await runGAS('getUserUploadStatus', { npm: currentUser.npm });
+      if (statusResult.success) status = statusResult.status;
+    } catch (e) {
+      console.warn("Gagal memuat status upload:", e);
+    }
+
+    hideLoading();
+    buildUploadForm(fields, status);
+    document.getElementById('uploadModal').style.display = 'flex';
+  } catch (error) {
+    hideLoading();
+    showToast(error.message, 'error');
+  }
 }
 
 function buildUploadForm(fields, status) {
   const container = document.getElementById('uploadFormBody');
   container.innerHTML = '';
 
-  if (fields.length === 0) {
+  if (!fields || fields.length === 0) {
     container.innerHTML = '<p style="text-align:center;color:var(--text-muted);">Tidak ada field upload yang tersedia.</p>';
     return;
   }
@@ -325,32 +334,36 @@ function uploadSingleFile(idx, fieldName) {
   statusSpan.style.color = 'var(--primary)';
 
   const reader = new FileReader();
-  reader.onload = function(e) {
+  reader.onload = async function(e) {
     const base64 = e.target.result.split(',')[1];
-    google.script.run
-      .withSuccessHandler(function(result) {
-        if (result.success) {
-          statusSpan.innerHTML = '<i class="fas fa-check-circle"></i> Berhasil!';
-          statusSpan.style.color = 'var(--success)';
-          showToast(result.message, 'success');
-          
-          // Update the card status
-          const card = fileInput.closest('.upload-field-card');
-          const statusBadge = card.querySelector('.field-status');
-          statusBadge.className = 'field-status status-uploaded';
-          statusBadge.innerHTML = '<i class="fas fa-check"></i> Uploaded';
-        } else {
-          statusSpan.innerHTML = '<i class="fas fa-times-circle"></i> Gagal';
-          statusSpan.style.color = 'var(--danger)';
-          showToast(result.message, 'error');
-        }
-      })
-      .withFailureHandler(function(error) {
-        statusSpan.innerHTML = '<i class="fas fa-times-circle"></i> Error';
+    try {
+      const result = await runGAS('uploadFile', {
+        base64: base64,
+        fileName: file.name,
+        mimeType: file.type,
+        npm: currentUser.npm,
+        fieldName: fieldName
+      });
+
+      if (result.success) {
+        statusSpan.innerHTML = '<i class="fas fa-check-circle"></i> Berhasil!';
+        statusSpan.style.color = 'var(--success)';
+        showToast(result.message, 'success');
+        
+        const card = fileInput.closest('.upload-field-card');
+        const statusBadge = card.querySelector('.field-status');
+        statusBadge.className = 'field-status status-uploaded';
+        statusBadge.innerHTML = '<i class="fas fa-check"></i> Uploaded';
+      } else {
+        statusSpan.innerHTML = '<i class="fas fa-times-circle"></i> Gagal';
         statusSpan.style.color = 'var(--danger)';
-        showToast('Error: ' + error.message, 'error');
-      })
-      .uploadFile(base64, file.name, file.type, currentUser.npm, fieldName);
+        showToast(result.message, 'error');
+      }
+    } catch (error) {
+      statusSpan.innerHTML = '<i class="fas fa-times-circle"></i> Error';
+      statusSpan.style.color = 'var(--danger)';
+      showToast(error.message, 'error');
+    }
   };
 
   reader.readAsDataURL(file);
@@ -361,27 +374,31 @@ function closeUploadModal() {
 }
 
 // ==================== ADMIN FUNCTIONS ====================
-function loadAdminData(page) {
+async function loadAdminData(page) {
   currentPage = page || 1;
   const searchNpm = document.getElementById('searchNpm').value;
   const searchProdi = document.getElementById('searchProdi').value;
 
   showLoading('Memuat data...');
-  google.script.run
-    .withSuccessHandler(function(result) {
-      hideLoading();
-      if (result.success) {
-        renderAdminTable(result);
-        renderPagination(result);
-      } else {
-        showToast(result.message, 'error');
-      }
-    })
-    .withFailureHandler(function(error) {
-      hideLoading();
-      showToast('Error: ' + error.message, 'error');
-    })
-    .getAllData(currentPage, 10, searchNpm, searchProdi);
+  try {
+    const result = await runGAS('getAllData', {
+      page: currentPage,
+      limit: 10,
+      searchNpm: searchNpm,
+      searchProdi: searchProdi
+    });
+
+    hideLoading();
+    if (result.success) {
+      renderAdminTable(result);
+      renderPagination(result);
+    } else {
+      showToast(result.message, 'error');
+    }
+  } catch (error) {
+    hideLoading();
+    showToast(error.message, 'error');
+  }
 }
 
 function renderAdminTable(result) {
@@ -391,7 +408,7 @@ function renderAdminTable(result) {
   // Headers
   let headHtml = '<tr>';
   result.headers.forEach(function(h, idx) {
-    const canManage = idx >= 4; // Kolom E dan seterusnya bisa dikelola
+    const canManage = idx >= 4;
     headHtml += `<th>${h}`;
     if (canManage) {
       headHtml += `
@@ -446,12 +463,10 @@ function renderPagination(result) {
 
   let html = '';
 
-  // Previous button
   html += `<button ${result.currentPage <= 1 ? 'disabled' : ''} onclick="loadAdminData(${result.currentPage - 1})">
     <i class="fas fa-chevron-left"></i>
   </button>`;
 
-  // Page numbers
   const maxVisible = 5;
   let startPage = Math.max(1, result.currentPage - Math.floor(maxVisible / 2));
   let endPage = Math.min(result.totalPages, startPage + maxVisible - 1);
@@ -473,7 +488,6 @@ function renderPagination(result) {
     html += `<button onclick="loadAdminData(${result.totalPages})">${result.totalPages}</button>`;
   }
 
-  // Next button
   html += `<button ${result.currentPage >= result.totalPages ? 'disabled' : ''} onclick="loadAdminData(${result.currentPage + 1})">
     <i class="fas fa-chevron-right"></i>
   </button>`;
@@ -509,51 +523,46 @@ function editCell(row, colIdx, currentValue) {
   document.getElementById('editCellModal').style.display = 'flex';
 }
 
-function saveEditCell() {
+async function saveEditCell() {
   const value = document.getElementById('editCellValue').value;
   showLoading('Menyimpan...');
-  google.script.run
-    .withSuccessHandler(function(result) {
+  try {
+    const result = await runGAS('updateCell', { row: editingRow, col: editingCol, value: value });
+    hideLoading();
+    closeModal('editCellModal');
+    if (result.success) {
+      showToast(result.message, 'success');
+      loadAdminData(currentPage);
+    } else {
+      showToast(result.message, 'error');
+    }
+  } catch (error) {
+    hideLoading();
+    showToast(error.message, 'error');
+  }
+}
+
+function editRowPrompt(row) {
+  showToast('Klik dua kali pada sel untuk mengedit data.', 'info');
+}
+
+// ==================== DELETE ROW ====================
+async function deleteRowConfirm(row) {
+  if (confirm('Apakah Anda yakin ingin menghapus baris ini?')) {
+    showLoading('Menghapus data...');
+    try {
+      const result = await runGAS('deleteRow', { row: row });
       hideLoading();
-      closeModal('editCellModal');
       if (result.success) {
         showToast(result.message, 'success');
         loadAdminData(currentPage);
       } else {
         showToast(result.message, 'error');
       }
-    })
-    .withFailureHandler(function(error) {
+    } catch (error) {
       hideLoading();
-      showToast('Error: ' + error.message, 'error');
-    })
-    .updateCell(editingRow, editingCol, value);
-}
-
-function editRowPrompt(row) {
-  // Use editCell for simplicity - double click on cell to edit
-  showToast('Klik dua kali pada sel untuk mengedit data.', 'info');
-}
-
-// ==================== DELETE ROW ====================
-function deleteRowConfirm(row) {
-  if (confirm('Apakah Anda yakin ingin menghapus baris ini?')) {
-    showLoading('Menghapus data...');
-    google.script.run
-      .withSuccessHandler(function(result) {
-        hideLoading();
-        if (result.success) {
-          showToast(result.message, 'success');
-          loadAdminData(currentPage);
-        } else {
-          showToast(result.message, 'error');
-        }
-      })
-      .withFailureHandler(function(error) {
-        hideLoading();
-        showToast('Error: ' + error.message, 'error');
-      })
-      .deleteRow(row);
+      showToast(error.message, 'error');
+    }
   }
 }
 
@@ -563,7 +572,7 @@ function showAddFieldModal() {
   document.getElementById('addFieldModal').style.display = 'flex';
 }
 
-function addNewField() {
+async function addNewField() {
   const fieldName = document.getElementById('newFieldName').value.trim();
   if (!fieldName) {
     showToast('Nama field tidak boleh kosong!', 'warning');
@@ -571,143 +580,126 @@ function addNewField() {
   }
 
   showLoading('Menambah field...');
-  google.script.run
-    .withSuccessHandler(function(result) {
+  try {
+    const result = await runGAS('addField', { fieldName: fieldName });
+    hideLoading();
+    closeModal('addFieldModal');
+    if (result.success) {
+      showToast(result.message, 'success');
+      loadAdminData(currentPage);
+    } else {
+      showToast(result.message, 'error');
+    }
+  } catch (error) {
+    hideLoading();
+    showToast(error.message, 'error');
+  }
+}
+
+async function editFieldName(colIdx, currentName) {
+  const newName = prompt('Ubah nama field "' + currentName + '" menjadi:', currentName);
+  if (newName && newName.trim() !== '' && newName.trim() !== currentName) {
+    showLoading('Mengubah nama field...');
+    try {
+      const result = await runGAS('renameField', { colIdx: colIdx, newName: newName.trim() });
       hideLoading();
-      closeModal('addFieldModal');
       if (result.success) {
         showToast(result.message, 'success');
         loadAdminData(currentPage);
       } else {
         showToast(result.message, 'error');
       }
-    })
-    .withFailureHandler(function(error) {
+    } catch (error) {
       hideLoading();
-      showToast('Error: ' + error.message, 'error');
-    })
-    .addField(fieldName);
-}
-
-function editFieldName(colIdx, currentName) {
-  const newName = prompt('Ubah nama field "' + currentName + '" menjadi:', currentName);
-  if (newName && newName.trim() !== '' && newName.trim() !== currentName) {
-    showLoading('Mengubah nama field...');
-    google.script.run
-      .withSuccessHandler(function(result) {
-        hideLoading();
-        if (result.success) {
-          showToast(result.message, 'success');
-          loadAdminData(currentPage);
-        } else {
-          showToast(result.message, 'error');
-        }
-      })
-      .withFailureHandler(function(error) {
-        hideLoading();
-        showToast('Error: ' + error.message, 'error');
-      })
-      .renameField(colIdx, newName.trim());
+      showToast(error.message, 'error');
+    }
   }
 }
 
-function deleteFieldConfirm(colIdx, fieldName) {
+async function deleteFieldConfirm(colIdx, fieldName) {
   if (confirm('Hapus field "' + fieldName + '"? Semua data di kolom ini akan hilang!')) {
     showLoading('Menghapus field...');
-    google.script.run
-      .withSuccessHandler(function(result) {
-        hideLoading();
-        if (result.success) {
-          showToast(result.message, 'success');
-          loadAdminData(currentPage);
-        } else {
-          showToast(result.message, 'error');
-        }
-      })
-      .withFailureHandler(function(error) {
-        hideLoading();
-        showToast('Error: ' + error.message, 'error');
-      })
-      .deleteField(colIdx);
+    try {
+      const result = await runGAS('deleteField', { colIdx: colIdx });
+      hideLoading();
+      if (result.success) {
+        showToast(result.message, 'success');
+        loadAdminData(currentPage);
+      } else {
+        showToast(result.message, 'error');
+      }
+    } catch (error) {
+      hideLoading();
+      showToast(error.message, 'error');
+    }
   }
 }
 
 // ==================== ADD ROW ====================
-function showAddRowModal() {
+async function showAddRowModal() {
   showLoading('Memuat fields...');
-  google.script.run
-    .withSuccessHandler(function(headers) {
-      hideLoading();
-      const body = document.getElementById('addRowBody');
-      body.innerHTML = '';
+  try {
+    const headers = await runGAS('getHeaders');
+    hideLoading();
+    const body = document.getElementById('addRowBody');
+    body.innerHTML = '';
 
-      headers.forEach(function(h, idx) {
-        if (idx === 0) return; // Skip NO/index kolom
-        if (idx >= 4) return; // Skip kolom upload, hanya NAMA, NPM, PRODI
-        const div = document.createElement('div');
-        div.className = 'input-group';
-        div.innerHTML = `
-          <label>${h}</label>
-          <input type="text" id="newRow_${idx}" placeholder="Masukkan ${h}">
-        `;
-        body.appendChild(div);
-      });
+    headers.forEach(function(h, idx) {
+      if (idx === 0) return;
+      if (idx >= 4) return;
+      const div = document.createElement('div');
+      div.className = 'input-group';
+      div.innerHTML = `
+        <label>${h}</label>
+        <input type="text" id="newRow_${idx}" placeholder="Masukkan ${h}">
+      `;
+      body.appendChild(div);
+    });
 
-      document.getElementById('addRowModal').style.display = 'flex';
-    })
-    .withFailureHandler(function(error) {
-      hideLoading();
-      showToast('Error: ' + error.message, 'error');
-    })
-    .getHeaders();
+    document.getElementById('addRowModal').style.display = 'flex';
+  } catch (error) {
+    hideLoading();
+    showToast(error.message, 'error');
+  }
 }
 
-function saveNewRow() {
+async function saveNewRow() {
   showLoading('Memuat headers...');
-  google.script.run
-    .withSuccessHandler(function(headers) {
-      const rowData = {};
-      let valid = true;
+  try {
+    const headers = await runGAS('getHeaders');
+    const rowData = {};
+    let valid = true;
 
-      headers.forEach(function(h, idx) {
-        if (idx === 0 || idx >= 4) return;
-        const input = document.getElementById('newRow_' + idx);
-        if (input) {
-          if (!input.value.trim()) {
-            valid = false;
-          }
-          rowData[h] = input.value.trim();
+    headers.forEach(function(h, idx) {
+      if (idx === 0 || idx >= 4) return;
+      const input = document.getElementById('newRow_' + idx);
+      if (input) {
+        if (!input.value.trim()) {
+          valid = false;
         }
-      });
-
-      if (!valid) {
-        hideLoading();
-        showToast('Semua field harus diisi!', 'warning');
-        return;
+        rowData[h] = input.value.trim();
       }
+    });
 
-      google.script.run
-        .withSuccessHandler(function(result) {
-          hideLoading();
-          closeModal('addRowModal');
-          if (result.success) {
-            showToast(result.message, 'success');
-            loadAdminData(currentPage);
-          } else {
-            showToast(result.message, 'error');
-          }
-        })
-        .withFailureHandler(function(error) {
-          hideLoading();
-          showToast('Error: ' + error.message, 'error');
-        })
-        .addNewRow(rowData);
-    })
-    .withFailureHandler(function(error) {
+    if (!valid) {
       hideLoading();
-      showToast('Error: ' + error.message, 'error');
-    })
-    .getHeaders();
+      showToast('Semua field harus diisi!', 'warning');
+      return;
+    }
+
+    const result = await runGAS('addNewRow', { rowData: rowData });
+    hideLoading();
+    closeModal('addRowModal');
+    if (result.success) {
+      showToast(result.message, 'success');
+      loadAdminData(currentPage);
+    } else {
+      showToast(result.message, 'error');
+    }
+  } catch (error) {
+    hideLoading();
+    showToast(error.message, 'error');
+  }
 }
 
 // ==================== LOGOUT ====================
@@ -716,13 +708,11 @@ function logout() {
   document.getElementById('userInfo').style.display = 'none';
   document.getElementById('userNameDisplay').textContent = '';
 
-  // Reset login forms
   document.getElementById('loginNama').value = '';
   document.getElementById('loginNpm').value = '';
   document.getElementById('adminNama').value = '';
   document.getElementById('adminNpm').value = '';
 
-  // Reset upload button
   document.getElementById('btnUpload').disabled = true;
   document.getElementById('btnDownload').innerHTML = '<i class="fas fa-download"></i> Download';
 
@@ -733,17 +723,14 @@ function logout() {
 // ==================== KEYBOARD SHORTCUTS ====================
 document.addEventListener('keydown', function(e) {
   if (e.key === 'Escape') {
-    // Close any open modal
     document.querySelectorAll('.modal').forEach(function(modal) {
       modal.style.display = 'none';
     });
   }
 });
 
-// Close modal when clicking outside
 document.addEventListener('click', function(e) {
   if (e.target.classList.contains('modal')) {
     e.target.style.display = 'none';
   }
 });
-</script>
